@@ -17,9 +17,9 @@ high-quality legs, both all-in, long only:
   guardrails need.
 
   Leg 2 ("dip", at most once, only after leg 1 sold): buy the deep
-  pullback -- close at least 160 bps under the 120-bar high, with two
-  rising closes confirming the bounce. Exit on +120 bps, -180 bps,
-  or the same 300 bps trailing stop.
+  pullback -- close at least 160 bps under the 120-bar high, with the
+  close above both of the two prior closes, confirming the bounce.
+  Exit on +120 bps, -180 bps, or the same 300 bps trailing stop.
 
 Everything is integer arithmetic on the bar closes (EMA12 kept as a
 scaled integer), seeded only by the bar stream itself: no clock, no
@@ -136,10 +136,13 @@ class Rider:
         if len(closes) < DIP_LOOKBACK + 1 or self.dip_done:
             return False
         high = max(closes[-DIP_LOOKBACK - 1:])
-        # At least 160 bps under the 120-bar high, with two rising closes.
+        # At least 160 bps under the 120-bar high, with the close up on
+        # both the previous bar and the bar before it (a bounce off the
+        # dip; the bottom itself is jagged, so this is not a strict
+        # two-rise chain -- the close only has to beat both prior closes).
         if closes[-1] * BPS > high * (BPS - DIP_DEPTH_BPS):
             return False
-        return closes[-1] > closes[-2] > closes[-3]
+        return closes[-1] > closes[-2] and closes[-1] > closes[-3]
 
     def sell_signal(self):
         closes = self.closes
